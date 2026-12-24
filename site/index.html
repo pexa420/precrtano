@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precrtano: da li je akcija stvarno akcija?</title>
+<meta name="description" content="Proveri da li je proizvod na akciji stvarno jeftiniji nego ranije, gde je najjeftiniji i gde ti cela korpa košta najmanje. Iz zvaničnih cenovnika prodavnica u Srbiji.">
+<meta name="theme-color" content="#ffd60a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%23ffd60a'/><text x='16' y='23' font-family='Arial' font-weight='900' font-size='19' text-anchor='middle' fill='%2314181b'>P</text><path d='M4 21L28 12' stroke='%23d3122a' stroke-width='3.500'/></svg>">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#sadrzaj">Pređi na sadržaj</a>
+<header class="top">
+  <a class="logo" href="#/">Precrtano</a>
+  <nav aria-label="Glavni meni">
+    <a href="#/akcije">Akcije</a>
+    <a href="#/korpa">Korpa<b id="in-basket" hidden></b></a>
+    <button type="button" id="open-shops">Prodavnice</button>
+  </nav>
+</header>
+<div class="searchbar">
+  <form id="search" role="search">
+    <input id="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Upiši proizvod ili barkod" aria-label="Pretraga proizvoda" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+    <ul id="hits" role="listbox" aria-label="Pronađeni proizvodi" hidden></ul>
+  </form>
+</div>
+<main id="sadrzaj" tabindex="-1"><p class="wait">Učitavam cene…</p></main>
+<footer>
+  <p>Podaci: zvanični cenovnici trgovaca sa <a href="https://data.gov.rs/" rel="noopener">Portala otvorenih podataka</a><span id="fresh"></span>. Cena na polici je merodavna. <a href="#/kako">Kako računamo</a></p>
+</footer>
+<dialog id="shops" aria-labelledby="shops-title">
+  <form method="dialog">
+    <header><h2 id="shops-title">Gde kupuješ?</h2><button aria-label="Zatvori">✕</button></header>
+    <p>Prikazujemo cene i računamo korpu za prodavnice koje izabereš.</p>
+    <div id="shop-list"></div>
+  </form>
+</dialog>
+<noscript>Za Precrtano je potreban JavaScript.</noscript>
+</body>
+</html>

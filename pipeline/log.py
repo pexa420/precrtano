@@ -1,0 +1,72 @@
+"""The history of prices: data/<day>/prices.csv.gz holds only what changed that day, and is never edited afterwards.
+
+Everything the site shows is computed by reading these files in order. A row says: in this store, from this date,
+the product costs `regular`, or `sale` between `start` and `end`. An empty `regular` means it is no longer sold.
+"""
+import csv
+import gzip
+import io
+from collections import defaultdict
+from datetime import date
+from pathlib import Path
+from typing import NamedTuple
+
+DATA = Path(__file__).resolve().parent.parent / 'data'
+
+
+class Price(NamedTuple):
+    day: date
+    regular: float  # 0 = no longer sold
+    sale: float  # 0 = no sale
+    start: date | None
+    end: date | None
+
+    def on_sale(self, day):
+        return 0 < self.sale < self.regular and (not self.start or self.start <= day) and (not self.end or day <= self.end)
+
+    def paid(self, day):
+        """What the customer pays on that day."""
+        return self.sale if self.on_sale(day) else self.regular
+
+
+def read(name):
+    for path in sorted(DATA.glob(f'*/{name}.csv.gz')):
+        with gzip.open(path, 'rt', encoding='utf-8', newline='') as f:
+            yield from csv.reader(f)
+
+
+def write(day, name, rows):
+    folder = DATA / day.isoformat()
+    folder.mkdir(parents=True, exist_ok=True)
+    text = io.StringIO()
+    csv.writer(text, lineterminator='\n').writerows(rows)
+    (folder / f'{name}.csv.gz').write_bytes(gzip.compress(text.getvalue().encode('utf-8'), mtime=0))
+
+
+def day_or_none(text):
+    return date.fromisoformat(text) if text else None
+
+
+def prices():
+    """{(store, product): [Price, ...]} in order of time."""
+    history, days = defaultdict(list), {'': None}
+    for store, product, *dates_and_prices in read('prices'):
+        day, regular, sale, start, end = dates_and_prices
+        for text in (day, start, end):
+            if text not in days:
+                days[text] = date.fromisoformat(text)
+        history[store, product].append(Price(days[day], float(regular or 0), float(sale or 0), days[start], days[end]))
+    return history
+
+
+def products():
+    """{product: (name, category, amount, unit)}. The first name a product got is the one it keeps."""
+    return {product: (name, int(category), float(amount or 0), unit) for product, name, category, amount, unit in read('products')}
+
+
+def checks():
+    """{store: [day, ...]}: the days on which the store's whole price list was read."""
+    found = defaultdict(list)
+    for store, day in read('checks'):
+        found[store].append(date.fromisoformat(day))
+    return found
