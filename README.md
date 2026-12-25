@@ -70,7 +70,7 @@ node --test tests/*.test.mjs
 
 ## Limits
 
-- Receipts need the small server. On a static host such as GitHub Pages the rest of the site works, but only the sample receipt can be opened until `api/racun.py` runs somewhere (see below).
+- Receipts need the small server, which runs on Vercel. A copy of the site without it shows everything else, and only the sample receipt.
 - dm, Univerexport and Metro shorten names on receipts a lot, so most of their items have to be picked by hand the first time. PerSu was added without a real receipt to try.
 - Products that a chain no longer sells are not recognised on older receipts.
 - Before 24 December 2026 there is one check per month, so a sale that started and ended between two checks is not seen.
