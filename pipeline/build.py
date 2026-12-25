@@ -106,8 +106,11 @@ def main():
     search.sort(key=lambda r: (-r[0], -r[1], r[3]))
     lines = [f'{product}\t{name}\t{category}\t{price:g}\t{chains}' for chains, _, product, name, category, price in search]
     for chain, pairs in log.names().items():
-        # shortcut: when two products have the same name one of them wins, change when it is more than a few (3 of 21,000 now)
-        save(f'names-{chain}.json', {receipt_key(name): product for product, name in sorted(pairs) if product in by_product})
+        same = defaultdict(list)
+        for product, name in sorted(pairs):
+            if product in by_product and product not in same[receipt_key(name)]:
+                same[receipt_key(name)].append(product)
+        save(f'names-{chain}.json', {name: ' '.join(found) for name, found in same.items() if name and found})
     shared = sum(r[0] > 1 for r in search)
     save('search-1.txt', '\n'.join(lines[:shared]))  # what many stores sell loads first
     save('search-2.txt', '\n'.join(lines[shared:]))

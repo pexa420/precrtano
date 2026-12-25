@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { branch, compare, dayOf, ids, key, listed, usual } from '../site/receipt.js';
+import { branch, byCode, byName, compare, dayOf, key, likely, listed, usual } from '../site/receipt.js';
 
 const shop = { days: [100, 130, 160, 190] }, info = (...h) => ({ h });
 
@@ -34,13 +34,23 @@ test('popust se poredi sa uobičajenom cenom, a ne sa precrtanom', () => {
   assert.equal(compare(100, info([100, 100]), shop, 190).sale, undefined);
   assert.equal(usual(info([190, 100]), shop, 190), 0); // nothing is known about the time before
 });
-test('prepoznavanje po bar-kodu, šifri sa vage i skraćenom nazivu', () => {
-  const names = { 'TP KAMILICA 3SL 150L 10 1 NATUR': 'a', BANANA: 'b', 'KESA ZA SMECE 35L 30 1': 'c', 'KESA ZA SMECE 35L 30 1 PLAVA': 'd', 'SAPUN DAISY MED KOKOS 1L': 'e', 'SAPUN DAISY MED MLEKO 1L': 'f' };
-  assert.deepEqual(ids({ gtin: '08600043039801', name: '' }, 'maxi', {}), ['8600043039801']);
-  assert.deepEqual(ids({ gtin: '28206440', name: '' }, 'maxi', {}), ['28206440', 'maxi-2820644']);
-  const byName = name => ids({ name }, 'idea', names);
-  assert.deepEqual(['BANANA                            KG', 'KESA ZA SMECE  35L 30/1  KOM', 'TP KAMILICA 3SL 150L KOM'].map(byName), [['b'], ['c'], ['a']]);
-  assert.deepEqual([byName('SAPUN DAISY MED KOM'), byName('BAN')], [[], []]); // more than one, or too short to be sure
+test('barkod, šifra sa vage i barkod upisan u naziv', () => {
+  assert.deepEqual(byCode({ gtin: '08600043039801', name: '' }, 'maxi'), ['8600043039801']);
+  assert.deepEqual(byCode({ gtin: '28206440', name: '' }, 'maxi'), ['28206440', 'maxi-2820644']);
+  assert.deepEqual(byCode({ name: '862601 MILKA WHITE 90G ( EAN: 7622202265662 ) /kom' }, 'leon'), ['7622202265662']);
+  assert.deepEqual(byCode({ name: 'HLEB' }, 'leon'), []);
+});
+test('prepoznavanje po nazivu, onako kako ga kase pišu', () => {
+  const names = { 'TP KAMILICA 3SL 150L 10 1 NATUR': 'a', BANANA: 'b', 'KESA ZA SMECE 35L 30 1': 'c', 'KESA ZA SMECE 35L 30 1 PLAVA': 'd', 'SAPUN DAISY MED KOKOS 1L': 'e', 'SAPUN DAISY MED MLEKO 1L': 'f', 'BESKVASNI HLEB MK16 400G': 'g', 'SAVA HLEB T 500 ELEKTRO': 'h', 'MLEKO UHT 1L': 'i j' };
+  const id = name => byName(name, names).join();
+  assert.deepEqual(['BANANA                            KG', 'KESA ZA SMECE  35L 30/1  KOM', 'TP KAMILICA 3SL 150L KOM', 'Beskvasni hleb/KOM/7011623', '50995 SAVA HLEB T-500 ELEKTRO /kom', '[50995] SAVA HLEB T-500 ELEKTRO [KOM]', 'MLEKO UHT 1L (KOM)'].map(id), ['b', 'c', 'a', 'g', 'h', 'h', 'i,j']);
+  assert.deepEqual([id('SAPUN DAISY MED KOM'), id('BAN'), id('ХЛЕБ'), id('constructor')], ['', '', '', '']); // more than one, too short, not known
+});
+test('predlozi za skraćen naziv', () => {
+  const names = { 'CAJNA KOBASICA MK16 300G': 'a', 'CAJNA KOBASICA NAREZAK MK24 100G': 'b', 'DIMLJ ZACINJENI SIR U LISTIC MK16 150G': 'c', 'GRILL KOBASICA MK8 400G': 'd', 'MLEKO 1L': 'e' };
+  assert.deepEqual(likely('Čajna kobasica/KOM/0227727', names), ['a', 'b', 'd']);
+  assert.deepEqual(likely('Dimlj. zač. sir/KOM/7002829', names), ['c']);
+  assert.deepEqual([likely('ХЛЕБ', names), likely('Upaljač', names), likely('NALEPNICE 1L', names)], [[], [], []]);
 });
 test('ista pravila za naziv kao u pipeline/names.py', () => {
   assert.deepEqual(['Čajna  kob. ĐURĐEVAK 100g', 'KESA 30/1 KOM', ' šećer,žuti-1kg '].map(key), ['CAJNA KOB DURDEVAK 100G', 'KESA 30 1 KOM', 'SECER ZUTI 1KG']);

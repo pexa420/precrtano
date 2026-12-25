@@ -52,15 +52,42 @@ export function compare(charged, info, shop, day) {
 export function key(name) {
   return name.toUpperCase().replaceAll('Đ', 'D').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]+/g, ' ').trim();
 }
-/** Under which ids a product from the receipt can be in our data. */
-export function ids(item, chain, names) {
-  const code = (item.gtin ?? '').replace(/^0+/, '');
-  if (code) return /^2\d{7}$/.test(code) ? [code, `${chain}-${code.slice(0, -1)}`] : [code]; // scales add a check digit to the store's own code
-  // The till cuts long names, so the beginning is enough when only one product starts that way.
-  const name = key(item.name.replace(/[\s/]+(KOM|KG)$/i, ''));
-  if (names[name]) return [names[name]];
-  const longer = name.length < 12 ? [] : Object.keys(names).filter(n => n.startsWith(name));
-  return longer.length === 1 ? [names[longer[0]]] : [];
+/** The name without what tills add to it: the unit at the end ("[KOM]", "/KG") and Lidl's own number after it. */
+function clean(name) {
+  return name.replace(/\/\d{5,8}\s*$/, '').replace(/[\s/([]+(KOM|KO|KG|FL)[)\]]*\s*$/i, '');
+}
+/** Some tills print their own number before the name: "50995 SAVA HLEB", "[526061] UBRUS". */
+const unnumbered = name => name.replace(/^\s*\[?\d{4,6}\]?\s+/, '');
+/** Under which ids a product with a barcode can be in our data. */
+export function byCode(item, chain) {
+  const code = (item.gtin || item.name.match(/\bEAN:?\s*(\d{8,13})/)?.[1] || '').replace(/^0+/, '');
+  return /^2\d{7}$/.test(code) ? [code, `${chain}-${code.slice(0, -1)}`] : code ? [code] : []; // scales add a check digit to the store's own code
+}
+/** The ids of the products with this name. Tills cut long names, so the beginning is enough when only one name starts that way.
+ *  `names`: {name: "id" or "id id" when a store uses one name for more products}. */
+export function byName(name, names) {
+  for (const wanted of new Set([key(clean(name)), key(clean(unnumbered(name)))])) {
+    if (Object.hasOwn(names, wanted)) return names[wanted].split(' ');
+    const longer = wanted.length < 12 ? [] : Object.keys(names).filter(n => n.startsWith(wanted));
+    if (longer.length === 1) return names[longer[0]].split(' ');
+  }
+  return [];
+}
+/** The products a shortened name could mean, the likeliest first. Only offered to the visitor, never used without asking. */
+export function likely(name, names, count = 6) {
+  const words = key(clean(unnumbered(name))).split(' ').filter(Boolean), found = [];
+  if (!words.length) return [];
+  for (const other of Object.keys(names)) {
+    const parts = other.split(' ');
+    let points = 0, word = false; // sizes alone say nothing: "90/1" is on stickers and on milk
+    for (const w of words) {
+      const point = parts.includes(w) ? 1 : parts.some(p => p.startsWith(w) || p.length > 2 && w.startsWith(p)) ? .9 : 0;
+      points += point;
+      word ||= point && /^[A-Z]{3}/.test(w);
+    }
+    if (word && points >= words.length * .45) found.push([points / words.length - other.length / 1000, names[other].split(' ')]);
+  }
+  return [...new Set(found.sort((a, b) => b[0] - a[0]).flatMap(f => f[1]))].slice(0, count);
 }
 
 /** Which of the chain's shops the receipt is from: the longest name that is written on it ("1108934-Roda Megamarket 345"). */

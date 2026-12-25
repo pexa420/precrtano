@@ -68,17 +68,35 @@ export function search(text, limit = 40) {
 function kept(key, start) {
   try { return JSON.parse(localStorage.getItem('precrtano.' + key)) ?? start; } catch { return start; }
 }
+/** A full or forbidden storage must not stop the page: the visitor still sees the result, it is just not remembered. */
+function store(key, value) {
+  try { localStorage.setItem('precrtano.' + key, JSON.stringify(value)); } catch (e) { console.warn(e); }
+}
 const BIG = ['Maxi', 'Mega Maxi', 'IDEA', 'Roda', 'Mercator', 'Lidl', 'Univerexport M', 'Aroma', 'Aman', 'Super Vero', 'PerSu', 'Gomex', 'dm'];
 export const mine = {
   names: kept('prodavnice', BIG),
   get list() { return shops.map((s, i) => i).filter(i => this.names.includes(shops[i].name)); },
   has(i) { return this.names.includes(shops[i].name); },
-  set(names) { this.names = names; localStorage.setItem('precrtano.prodavnice', JSON.stringify(names)); },
+  set(names) { this.names = names; store('prodavnice', names); },
 };
 /** Basket: [{id | basic, count}] */
 export const basket = {
   items: kept('korpa', []),
-  save() { localStorage.setItem('precrtano.korpa', JSON.stringify(this.items)); dispatchEvent(new Event('basket')); },
+  save() { store('korpa', this.items); dispatchEvent(new Event('basket')); },
   add(item) { const same = this.find(item); if (same) same.count++; else this.items.push({ ...item, count: 1 }); this.save(); },
   find(item) { return this.items.find(x => x.id === item.id && x.basic === item.basic); },
+};
+/** Receipts the visitor has checked, the newest first: what the server read, and `shop` when the visitor corrected it. */
+export const bills = {
+  items: kept('racuni', []),
+  key: bill => String(Date.parse(bill.time)),
+  find(key) { return this.items.find(b => this.key(b) === key); },
+  add(bill) { this.items = [bill, ...this.items.filter(b => this.key(b) !== this.key(bill))].sort((a, b) => Date.parse(b.time) - Date.parse(a.time)); this.save(); },
+  remove(bill) { this.items = this.items.filter(b => b !== bill); this.save(); },
+  save() { store('racuni', this.items); },
+};
+/** Which product the visitor said a name on a receipt stands for: {"lidl CAJNA KOBASICA KOM 0227727": id}. */
+export const chosen = {
+  all: kept('izbor', {}),
+  set(name, id) { this.all[name] = id; store('izbor', this.all); },
 };

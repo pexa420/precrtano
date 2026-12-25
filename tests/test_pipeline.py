@@ -1,16 +1,21 @@
+import os
 import sys
 import unittest
+from datetime import date, timedelta
+from http.client import HTTPConnection
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
 from unittest.mock import patch
 from urllib.error import HTTPError
-from datetime import date, timedelta
-from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent), str(Path(__file__).resolve().parent.parent / 'pipeline')]
-import server
+from api import racun
 from basics import BASICS, cheapest, size
 from ingest import barcode, changes, day, number
 from log import Price
 from names import amount, best, key, latin, tidy
+from server import Handler
 from verdict import judge
 
 D = date
@@ -127,24 +132,44 @@ class Receipt(unittest.TestCase):
 
     def test_only_a_receipt_of_the_tax_office_is_opened(self):
         good = f'https://suf.purs.gov.rs/v/?vl={self.CODE}'
-        self.assertEqual([server.code_in(good), server.code_in(good.replace('==', '%3D%3D') + '\n')], [self.CODE] * 2)
+        self.assertEqual([racun.code_in(good), racun.code_in(good.replace('==', '%3D%3D') + '\n')], [self.CODE] * 2)
         for bad in ('', self.CODE, 'https://primer.rs/v/?vl=' + self.CODE, 'https://suf.purs.gov.rs.primer.rs/v/?vl=' + self.CODE, good + '&x=1', good + '%0d%0aHost:x', 'https://suf.purs.gov.rs/v/?vl=QUJD'):
-            self.assertIsNone(server.code_in(bad), bad)
+            self.assertIsNone(racun.code_in(bad), bad)
 
     def test_cashier_and_buyer_are_not_passed_on(self):
         raw = {'invoiceRequest': {'taxId': '1', 'businessName': 'S', 'locationName': '1-S', 'cashier': 'Pera', 'buyer': '10:123', 'transactionType': 0, 'invoiceType': 0,
                                   'items': [{'name': 'Hleb', 'quantity': 2, 'unitPrice': 5, 'totalPrice': 10}]}, 'invoiceResult': {'sdcTime': 'T', 'totalAmount': 10}}
-        answer = server.short(raw)
+        answer = racun.short(raw)
         self.assertEqual(answer['items'], [{'name': 'Hleb', 'gtin': '', 'quantity': 2, 'price': 5, 'total': 10}])
         self.assertNotRegex(str(answer), 'Pera|10:123')
         raw['invoiceRequest']['transactionType'] = 1
-        self.assertFalse(server.short(raw)['sale'])
+        self.assertFalse(racun.short(raw)['sale'])
 
     def test_office_that_refuses_or_is_down(self):
         link = f'https://suf.purs.gov.rs/v/?vl={self.CODE}'
         for error, status in ((HTTPError('', 400, '', {}, None), 400), (HTTPError('', 500, '', {}, None), 502), (TimeoutError(), 502)):
             with patch('urllib.request.urlopen', side_effect=error):
-                self.assertEqual(server.receipt(link)[0], status)
+                self.assertEqual(racun.receipt(link)[0], status)
+
+    def test_server(self):
+        server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        Thread(target=server.serve_forever, daemon=True).start()
+        def post(path, body):
+            line = HTTPConnection('127.0.0.1', server.server_port, timeout=5)
+            line.request('POST', path, body)
+            answer = line.getresponse()
+            answer.read()
+            line.close()
+            return answer.status, answer.headers['Access-Control-Allow-Origin']
+        with patch.object(Handler, 'log_message'), patch.dict('os.environ', {'SITE': 'https://name.github.io'}):
+            self.assertEqual(post('/api/racun', 'https://example.com'), (400, 'https://name.github.io'))
+            self.assertEqual(post('/api/racun', 'x' * 4001)[0], 413)
+            self.assertEqual(post('/other', '')[0], 404)
+        with patch.object(Handler, 'log_message'), patch.dict('os.environ'):
+            os.environ.pop('SITE', None)
+            self.assertEqual(post('/api/racun', 'x'), (400, None))
+        server.shutdown()
+        server.server_close()
 
 
 if __name__ == '__main__':
