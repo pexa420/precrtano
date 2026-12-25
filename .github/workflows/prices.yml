@@ -38,6 +38,7 @@ jobs:
           git config user.email "$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com"
           git add data
           git diff --cached --quiet || git commit -m "Prices for $(date +%F)"
+          git pull --rebase # someone may have pushed in the meantime
           git push
       - run: python pipeline/build.py
       - name: Where receipts are read
