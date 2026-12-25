@@ -1,0 +1,15 @@
+{
+  "name": "Precrtano",
+  "short_name": "Precrtano",
+  "description": "Da li je akcija stvarno akcija, i da li su ti dobro naplatili.",
+  "lang": "sr-Latn",
+  "start_url": "./#/racun",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e4e9eb",
+  "theme_color": "#ffd60a",
+  "icons": [
+    { "src": "ikona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "ikona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

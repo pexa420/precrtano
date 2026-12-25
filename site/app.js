@@ -279,3 +279,5 @@ q.addEventListener('keydown', e => {
 $('search').addEventListener('submit', e => { e.preventDefault(); clearTimeout(typing); if (hits.hidden) suggest(); (hits.querySelectorAll('a')[Math.max(0, active)])?.click(); });
 hits.addEventListener('click', e => { if (e.target.closest('a')) { close(); q.value = ''; q.blur(); } });
 document.addEventListener('click', e => { if (!e.target.closest('#search')) close(); });
+
+navigator.serviceWorker?.register('sw.js').catch(console.warn);
