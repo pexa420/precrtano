@@ -1,3 +1,4 @@
 .cache/
 site/d/
 __pycache__/
+.vercel/
