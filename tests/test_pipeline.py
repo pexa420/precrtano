@@ -3,6 +3,7 @@ import os
 import sys
 import tempfile
 import unittest
+import zipfile
 from datetime import date, timedelta
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
@@ -84,6 +85,9 @@ class Pictures(unittest.TestCase):
             text = '80785385,food/000/008/078/5385/front_en.50\n3065890104440,petfood/306/589/010/4440/front_de.3\n80785385123,food/807/853/85/front_en.1\n'
             (Path(folder) / 'pictures.csv.gz').write_bytes(gzip.compress(text.encode()))
             self.assertEqual(log.pictures(), {'80785385': 'fen.50', '3065890104440': 'ede.3'})
+            with zipfile.ZipFile(Path(folder) / 'pictures.zip', 'w') as file:
+                file.writestr('80785385.webp', b'picture')
+            self.assertEqual(log.pictures(), {'80785385': 'Fen.50', '3065890104440': 'ede.3'})
 
 
 class Reading(unittest.TestCase):

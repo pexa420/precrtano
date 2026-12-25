@@ -1,6 +1,6 @@
 // What the pages share: making elements, writing numbers and days, and the names of the verdicts.
 import { DEARER, LOWEST, PERMANENT, REPEATS, SAME, home, shops } from './data.js';
-import { ICONS, address } from './pictures.js';
+import { ICONS, address, small } from './pictures.js';
 
 export function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag);
@@ -12,12 +12,13 @@ export function h(tag, props = {}, ...kids) {
   return el;
 }
 /** A tile with the icon of the category, and the product's picture once it is loaded. */
-export function picture(id, code, category, size = 200) {
+export function picture(id, code, category, large) {
   const tile = h('span', { class: 'pic', 'aria-hidden': 'true' }, ICONS[category] || '🛒');
-  if (code) {
-    const img = h('img', { src: address(id, code, size), alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer', onload: () => { tile.replaceChildren(img); tile.classList.add('seen'); }, onerror: () => img.remove() });
+  const add = (src, then) => {
+    const img = h('img', { src, alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer', onload: () => { tile.replaceChildren(img); tile.classList.add('seen'); then?.(); }, onerror: () => { img.remove(); then?.(); } });
     tile.append(img);
-  }
+  };
+  if (code) add(small(id, code), large && (() => add(address(id, code, 400)))); // the large one takes longer, so the small one is shown first
   return tile;
 }
 export const cents = new Intl.NumberFormat('sr-Latn-RS', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), whole = new Intl.NumberFormat('sr-Latn-RS', { maximumFractionDigits: 0 });

@@ -7,6 +7,7 @@ import csv
 import gzip
 import io
 import re
+import zipfile
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
@@ -74,14 +75,17 @@ def names():
 
 
 def pictures():
-    """{product: 'f' + 'en.97'}: where its picture is. The rest of the address is always the same, see site/pictures.js."""
-    path, found = DATA / 'pictures.csv.gz', {}
+    """{product: 'f' + 'en.97'}: where its picture is. The rest of the address is always the same, see site/pictures.js.
+    A capital letter means that a small copy is in pictures.zip."""
+    path, copies, found = DATA / 'pictures.csv.gz', DATA / 'pictures.zip', {}
+    own = set(zipfile.ZipFile(copies).namelist()) if copies.exists() else ()
     if path.exists():
         with gzip.open(path, 'rt', encoding='utf-8', newline='') as f:
             for product, address in csv.reader(f):
                 site, folder, version = re.fullmatch(r'(\w+)/(.+)/front_(.+)', address).groups()
                 if folder == re.sub('^(...)(...)(...)', r'\1/\2/\3/', product.zfill(13)):
-                    found[product] = {'petfood': 'e'}.get(site, site[0]) + version
+                    letter = {'petfood': 'e'}.get(site, site[0])
+                    found[product] = (letter.upper() if f'{product}.webp' in own else letter) + version
     return found
 
 

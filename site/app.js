@@ -169,7 +169,7 @@ async function pageProduct(id, shop) {
   setTimeout(fill); // the chart needs the width of the page, which has to be there first
   return [
     h('div', { class: 'head' },
-      h('figure', {}, picture(id, p.i, p.c, 400), h('figcaption', {}, p.i ? ['Slika: ', h('a', { href: source(id, p.i), rel: 'noopener' }, 'Open Food Facts')] : h('a', { href: `https://www.google.com/search?udm=2&q=${encodeURIComponent(p.n)}`, target: '_blank', rel: 'noopener noreferrer' }, 'Potraži sliku'))),
+      h('figure', {}, picture(id, p.i, p.c, true), h('figcaption', {}, p.i ? ['Slika: ', h('a', { href: source(id, p.i), rel: 'noopener' }, 'Open Food Facts')] : h('a', { href: `https://www.google.com/search?udm=2&q=${encodeURIComponent(p.n)}`, target: '_blank', rel: 'noopener noreferrer' }, 'Potraži sliku'))),
       h('div', {}, h('h1', { class: 'name' }, p.n), h('p', { class: 'sub' }, CATEGORIES[p.c], add))), top,
     h('h2', {}, 'Gde je najjeftinije'),
     fair.length > 1 && dear.price > cheap.price ? h('p', {}, `Od ${money(cheap.price)} do ${money(dear.price)} din, razlika ${percent(off(cheap.price, dear.price)).slice(1)}. Klikni na prodavnicu za njenu istoriju cene.`) : null, list,
