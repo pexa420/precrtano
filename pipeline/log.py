@@ -64,6 +64,14 @@ def products():
     return {product: (name, int(category), float(amount or 0), unit) for product, name, category, amount, unit in read('products')}
 
 
+def names():
+    """{chain: {(product, name)}}: how a store writes its products, for stores whose receipts have no barcodes."""
+    found = defaultdict(set)
+    for chain, product, name in read('names'):
+        found[chain].add((product, name))
+    return found
+
+
 def checks():
     """{store: [day, ...]}: the days on which the store's whole price list was read."""
     found = defaultdict(list)

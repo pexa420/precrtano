@@ -8,6 +8,7 @@ from statistics import mean, median
 
 import log
 from basics import BASICS, cheapest, size
+from names import key as receipt_key
 from verdict import judge
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,7 +44,7 @@ def stores(checks):
         for name in chain.get('formats', {'': chain['name']}).values():
             key = f"{chain['id']}:{name}" if 'formats' in chain else chain['id']
             if checks.get(key) and (date.today() - checks[key][-1]).days <= 14:  # a store that stopped publishing
-                found.append({'key': key, 'name': name, 'chain': chain['name'], 'place': chain.get('place', ''), 'days': [offset(d) for d in checks[key]]})
+                found.append({'key': key, 'id': chain['id'], **{k: chain[k] for k in ('tax', 'receipt') if k in chain}, 'name': name, 'chain': chain['name'], 'place': chain.get('place', ''), 'days': [offset(d) for d in checks[key]]})
     return found
 
 
@@ -104,6 +105,9 @@ def main():
         save(f'p/{number}.json', entries)
     search.sort(key=lambda r: (-r[0], -r[1], r[3]))
     lines = [f'{product}\t{name}\t{category}\t{price:g}\t{chains}' for chains, _, product, name, category, price in search]
+    for chain, pairs in log.names().items():
+        # shortcut: when two products have the same name one of them wins, change when it is more than a few (3 of 21,000 now)
+        save(f'names-{chain}.json', {receipt_key(name): product for product, name in sorted(pairs) if product in by_product})
     shared = sum(r[0] > 1 for r in search)
     save('search-1.txt', '\n'.join(lines[:shared]))  # what many stores sell loads first
     save('search-2.txt', '\n'.join(lines[shared:]))

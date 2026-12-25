@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: '3.14'
       - run: python tests/test_pipeline.py
-      - run: node --test tests/basket.test.mjs
+      - run: node --test tests/*.test.mjs
       - name: Read today's prices
         if: github.event_name != 'push'
         run: |

@@ -1,13 +1,16 @@
 import sys
 import unittest
+from unittest.mock import patch
+from urllib.error import HTTPError
 from datetime import date, timedelta
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'pipeline'))
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent), str(Path(__file__).resolve().parent.parent / 'pipeline')]
+import server
 from basics import BASICS, cheapest, size
 from ingest import barcode, changes, day, number
 from log import Price
-from names import amount, best, latin, tidy
+from names import amount, best, key, latin, tidy
 from verdict import judge
 
 D = date
@@ -114,6 +117,34 @@ class Basket(unittest.TestCase):
 
     def test_price_of_one_egg_is_not_the_price_of_ten(self):
         self.assertEqual(cheapest({0: [(16.9, 'a'), (180, 'b')], 1: [(170, 'c')], 2: [(190, 'd')]}), {0: (180, 'b'), 1: (170, 'c'), 2: (190, 'd')})
+
+
+class Receipt(unittest.TestCase):
+    CODE = 'A0ZU' * 60 + 'QQ=='
+
+    def test_names_are_compared_like_in_the_browser(self):
+        self.assertEqual([key(n) for n in ('Čajna  kob. ĐURĐEVAK 100g', 'KESA 30/1 KOM', ' šećer,žuti-1kg ')], ['CAJNA KOB DURDEVAK 100G', 'KESA 30 1 KOM', 'SECER ZUTI 1KG'])
+
+    def test_only_a_receipt_of_the_tax_office_is_opened(self):
+        good = f'https://suf.purs.gov.rs/v/?vl={self.CODE}'
+        self.assertEqual([server.code_in(good), server.code_in(good.replace('==', '%3D%3D') + '\n')], [self.CODE] * 2)
+        for bad in ('', self.CODE, 'https://primer.rs/v/?vl=' + self.CODE, 'https://suf.purs.gov.rs.primer.rs/v/?vl=' + self.CODE, good + '&x=1', good + '%0d%0aHost:x', 'https://suf.purs.gov.rs/v/?vl=QUJD'):
+            self.assertIsNone(server.code_in(bad), bad)
+
+    def test_cashier_and_buyer_are_not_passed_on(self):
+        raw = {'invoiceRequest': {'taxId': '1', 'businessName': 'S', 'locationName': '1-S', 'cashier': 'Pera', 'buyer': '10:123', 'transactionType': 0, 'invoiceType': 0,
+                                  'items': [{'name': 'Hleb', 'quantity': 2, 'unitPrice': 5, 'totalPrice': 10}]}, 'invoiceResult': {'sdcTime': 'T', 'totalAmount': 10}}
+        answer = server.short(raw)
+        self.assertEqual(answer['items'], [{'name': 'Hleb', 'gtin': '', 'quantity': 2, 'price': 5, 'total': 10}])
+        self.assertNotRegex(str(answer), 'Pera|10:123')
+        raw['invoiceRequest']['transactionType'] = 1
+        self.assertFalse(server.short(raw)['sale'])
+
+    def test_office_that_refuses_or_is_down(self):
+        link = f'https://suf.purs.gov.rs/v/?vl={self.CODE}'
+        for error, status in ((HTTPError('', 400, '', {}, None), 400), (HTTPError('', 500, '', {}, None), 502), (TimeoutError(), 502)):
+            with patch('urllib.request.urlopen', side_effect=error):
+                self.assertEqual(server.receipt(link)[0], status)
 
 
 if __name__ == '__main__':

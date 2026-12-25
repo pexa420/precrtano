@@ -1,4 +1,7 @@
 // Loading and understanding the files made by pipeline/build.py.
+import { paid, past } from './receipt.js';
+export { paid, past };
+
 const cache = new Map();
 export function load(name) {
   if (!cache.has(name)) {
@@ -25,18 +28,6 @@ function shard(id) {
 }
 export async function product(id) { return (await load(`p/${shard(id)}.json`))[id]; }
 
-/** What the customer pays for `row` ([day, regular, sale, start, end]) on a day. */
-export function paid([, regular, sale, start, end], day) {
-  return sale && (start == null || start <= day) && (end == null || day <= end) ? sale : regular;
-}
-/** [[day, price]] for every day on which the store was checked; price 0 when it did not sell the product. */
-export function past(info, shop) {
-  let i = 0, row = null;
-  return shop.days.map(day => {
-    while (i < info.h.length && info.h[i][0] <= day) row = info.h[i++];
-    return [day, row ? paid(row, day) : 0];
-  });
-}
 export const today = info => paid(info.h.at(-1), home.today);
 
 /* ---------- search ---------- */

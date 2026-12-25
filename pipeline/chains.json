@@ -1,6 +1,6 @@
 [
-  {"id": "maxi", "name": "Maxi", "dataset": "68f203a18b8ba3a1d826fa77", "formats": {"Maxi": "Maxi", "Mega Maxi": "Mega Maxi", "Maxi Online": "Maxi Online", "Shop and Go": "Shop&Go", "Profi": "Profi"}},
-  {"id": "idea", "name": "IDEA", "dataset": "68f61c62dc53a8c8410427f1", "formats": {"IDEA": "IDEA", "RODA": "Roda", "MERCATOR": "Mercator"}},
+  {"id": "maxi", "name": "Maxi", "tax": "103482850", "dataset": "68f203a18b8ba3a1d826fa77", "formats": {"Maxi": "Maxi", "Mega Maxi": "Mega Maxi", "Maxi Online": "Maxi Online", "Shop and Go": "Shop&Go", "Profi": "Profi"}},
+  {"id": "idea", "name": "IDEA", "tax": "101670560", "receipt": "names", "dataset": "68f61c62dc53a8c8410427f1", "formats": {"IDEA": "IDEA", "RODA": "Roda", "MERCATOR": "Mercator"}},
   {"id": "lidl", "name": "Lidl", "dataset": "68f61917f9daecc02d803b84"},
   {"id": "univerexport", "name": "Univerexport", "dataset": "6a995df0dd81fa516823b4d2", "formats": {"UNIVEREXPORT - S": "Univerexport S", "UNIVEREXPORT - M": "Univerexport M", "UNIVEREXPORT - L": "Univerexport L"}},
   {"id": "aroma", "name": "Aroma", "dataset": "68f64811016706e99b09ebaa", "formats": {"Aroma – univerzalni cenovnik": "Aroma", "City – univerzalni cenovnik": "Aroma City"}},

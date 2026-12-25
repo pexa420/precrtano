@@ -1,5 +1,6 @@
 """One product comes with up to forty differently shortened names. These functions make one readable name and find the amount."""
 import re
+import unicodedata
 from collections import Counter
 
 TO_LATIN = dict(zip('абвгдђежзијклљмнњопрстћуфхцчџшАБВГДЂЕЖЗИЈКЛЉМНЊОПРСТЋУФХЦЧЏШ',
@@ -10,6 +11,12 @@ TO_BASE = {'kg': (1, 'kg'), 'g': (.001, 'kg'), 'gr': (.001, 'kg'), 'l': (1, 'l')
 
 def latin(text):
     return ''.join(TO_LATIN.get(c, c) for c in text)
+
+
+def key(name):
+    """What stays of a name when it is compared with a receipt. The same function is in site/receipt.js."""
+    plain = unicodedata.normalize('NFD', name.upper().replace('Đ', 'D'))
+    return re.sub(r'[^A-Z0-9]+', ' ', re.sub('[\u0300-\u036f]', '', plain)).strip()
 
 
 def amount(name):

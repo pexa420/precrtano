@@ -1,5 +1,7 @@
 import { CATEGORIES, DEARER, LOWEST, NEW, PERMANENT, REPEATS, SAME, basket, home, load, mine, openSearch, paid, past, product, search, shops, today } from './data.js';
 import { bestPair, middle, totals } from './basket.js';
+import { branch, compare, dayOf, ids, listed } from './receipt.js';
+import { readCode, watch } from './scan.js';
 
 const main = document.getElementById('sadrzaj'), $ = id => document.getElementById(id);
 
@@ -99,7 +101,8 @@ function pageHome() {
       h('div', {},
         h('h1', {}, 'Na akcijama ', h('span', {}, 'piše ', h('span', { class: 'struck' }, percent(home.says)), '. '), h('span', {}, 'Stvarno je ', h('span', { class: 'real' }, percent(home.is)), '.')),
         h('p', {}, `To je prosek za ${plural(home.sales, 'današnju akciju', 'današnje akcije', 'današnjih akcija')}. Akcijsku cenu ne poredimo sa precrtanom, nego sa onom koju je ista prodavnica naplaćivala prethodnih meseci.`),
-        h('p', { class: 'big-fact' }, h('b', {}, `Svaka ${Math.round(judged / empty)}.`), ' akcija uopšte nije jeftinija nego obično.')),
+        h('p', { class: 'big-fact' }, h('b', {}, `Svaka ${Math.round(judged / empty)}.`), ' akcija uopšte nije jeftinija nego obično.'),
+        h('p', {}, h('a', { class: 'button primary', href: '#/racun' }, 'Proveri svoj račun'))),
       home.fake[0] && h('div', { class: 'example' }, label(home.fake[0], true), h('p', {}, explain(...home.fake[0].slice(8, 12)), ` U drugim lancima ga ima već od ${money(home.fake[0][13])}.`))),
     h('section', {}, h('h2', {}, 'Koliko vredi akcija u kojoj prodavnici'),
       h('p', { class: 'legend' }, h('i', { class: 'says' }), 'prosečan popust koji piše', h('i', { class: 'is' }), 'stvarna ušteda prema uobičajenoj ceni'), chart, more),
@@ -215,6 +218,19 @@ async function pageProduct(id, shop) {
 
 /* ---------- basket ---------- */
 
+/** What the same products cost in each shop, the cheapest first; the difference is counted from the row `from`. */
+function ranking(rows, lines, from) {
+  const sum = r => r.found + r.guess, max = Math.max(...rows.map(sum));
+  return h('ul', { class: 'totals' }, rows.map(r => {
+    const more = Math.round(sum(r) - sum(from));
+    return h('li', { class: r === rows[0] ? 'best' : '' },
+      h('span', { class: 'name' }, shops[r.shop].name, r.paid && h('small', {}, 'tvoj račun')),
+      h('span', { class: 'bar', style: `--w:${sum(r) / max * 100}%` }),
+      h('span', { class: 'price' }, h('b', {}, money(Math.round(sum(r)))), h('small', {}, r === from ? 'din' : `${more < 0 ? '−' : '+'}${money(Math.abs(more))}`)),
+      r.missing.length ? h('small', { class: 'missing' }, `Nismo našli: ${r.missing.map(i => lines[i].name).join(', ')}. Računato po uobičajenoj ceni.`) : null);
+  }));
+}
+
 async function pageBasket() {
   const basics = await load('basics.json');
   const starter = h('button', { type: 'button', class: 'primary', onclick: () => { basics.forEach((b, i) => { if (!basket.find({ basic: i })) basket.items.push({ basic: i, name: b.name, count: 1 }); }); basket.save(); show(); } }, `Ubaci osnovnu korpu (${basics.length} stvari)`);
@@ -228,15 +244,10 @@ async function pageBasket() {
   }))).filter(Boolean);
   const counted = lines.filter(l => !l.gone), result = totals(counted, mine.list), best = result[0], ranked = result.filter(r => r.few === best.few), rest = result.filter(r => !ranked.includes(r)), pair = bestPair(counted, mine.list);
   const change = (item, by) => { const own = basket.find(item); own.count += by; if (own.count < 1) basket.items.splice(basket.items.indexOf(own), 1); basket.save(); show(); };
-  const max = Math.max(...ranked.map(r => r.found + r.guess));
   const cheapest = best && best.found + best.guess, saved = pair && Math.round(cheapest - pair.total);
   return [
     h('h1', {}, best ? [`Najjeftinije: ${shops[best.shop].name}, `, h('span', { class: 'nowrap' }, `${money(Math.round(cheapest))} din`)] : 'Nijedna tvoja prodavnica nema ove proizvode'),
-    best && h('ul', { class: 'totals' }, ranked.map(r => h('li', { class: r === best ? 'best' : '' },
-      h('span', { class: 'name' }, shops[r.shop].name),
-      h('span', { class: 'bar', style: `--w:${(r.found + r.guess) / max * 100}%` }),
-      h('span', { class: 'price' }, h('b', {}, money(Math.round(r.found + r.guess))), h('small', {}, r === best ? 'din' : `+${money(Math.round(r.found + r.guess - cheapest))}`)),
-      r.missing.length ? h('small', { class: 'missing' }, `Nismo našli: ${r.missing.map(i => counted[i].name).join(', ')}. Računato po uobičajenoj ceni.`) : null))),
+    best && ranking(ranked, counted, best),
     rest.length ? h('p', { class: 'count' }, `Imaju premalo iz ove korpe za poređenje: ${rest.map(r => `${shops[r.shop].name} (${counted.length - r.missing.length} od ${counted.length})`).join(', ')}.`) : null,
     saved >= 20 && h('div', { class: 'pair' }, h('b', {}, `U dve prodavnice štediš još ${money(saved)} din`), pair.shops.map(s => h('p', {}, h('b', {}, `${shops[s].name}: `), counted.filter((_, i) => pair.where[i] === s).map(l => l.name).join(', ')))),
     h('h2', {}, 'U korpi'),
@@ -248,6 +259,127 @@ async function pageBasket() {
   ];
 }
 
+/* ---------- receipt ---------- */
+
+// Made up, so that the page can be tried without a receipt. The prices are Maxi's of that day, except one that is raised on purpose.
+const SAMPLE = {
+  tax: '103482850', store: 'Maxi', place: 'Maxi', time: '2026-12-24T16:20:00Z', sale: true, sample: true,
+  items: [['8600043039801', 'Plazma keks Bambi 800g', 1, 704.99], ['8600037002262', 'Remix breskva 1,5l', 2, 164.99], ['8601500112419', 'Kravica pavlaka 20% 400g', 2, 188.99], ['8600114005841', 'Napolitanke Jaffa 187g', 1, 99.99], ['8600005000023', 'Kecap Polimark ljuti 500g', 1, 169.99], ['8600939313701', 'Najlepse zelje 200g', 1, 384.99], ['8601500119630', 'Jogurt Balans+ 1,5kg', 1, 239.99]]
+    .map(([gtin, name, quantity, price]) => ({ gtin, name, quantity, price, total: price * quantity })),
+};
+let bill = null; // the receipt being looked at; stays while the visitor opens a product and comes back
+
+async function readBill(text) {
+  let answer;
+  try { answer = await fetch('racun', { method: 'POST', body: text }); } catch { throw new Error('Nema veze sa serverom. Proveri internet, pa probaj ponovo.'); }
+  if (answer.status === 400) throw new Error('Ovo nije QR kod fiskalnog računa. Slikaj veliki kvadratni kod sa dna računa.');
+  if (answer.status === 502) throw new Error('Stranica Poreske uprave trenutno ne odgovara. Probaj malo kasnije.');
+  if (!answer.ok) throw new Error('Čitanje računa na ovoj adresi nije uključeno. Možeš da probaš primer.');
+  const found = await answer.json();
+  if (!found.sale) throw new Error('Ovo nije račun za kupovinu, nego povraćaj ili kopija.');
+  if (!shops.some(s => s.tax === found.tax)) throw new Error(`Račun je iz prodavnice ${found.store}. Za sada čitamo samo Maxi, IDEA, Roda i Mercator račune.`);
+  return found;
+}
+
+function pageScan() {
+  const says = h('p', { class: 'says', role: 'status' }), eye = h('div', { class: 'eye', hidden: true });
+  const tell = (text, bad) => { says.textContent = text; says.classList.toggle('bad', !!bad); };
+  /** Gets the text of a code in any way, and shows its receipt. */
+  const use = async get => {
+    try {
+      const text = await get();
+      if (text === null) return; // the visitor stopped the camera
+      if (!text) throw new Error('Na slici nismo našli QR kod. Slikaj samo kod, izbliza i bez senke.');
+      tell('Čitam račun…');
+      bill = await readBill(text);
+      if (says.isConnected) show();
+    } catch (e) {
+      tell(e.name === 'NotAllowedError' ? 'Kamera nije dozvoljena. Dozvoli je u browseru ili izaberi sliku.' : e.name === 'NotFoundError' ? 'Ovaj uređaj nema kameru. Izaberi sliku.' : e instanceof TypeError ? 'Čitač nije učitan. Proveri internet, pa probaj ponovo.' : e.message, true);
+    }
+  };
+  const stop = () => { eye.replaceChildren(); eye.hidden = true; };
+  const camera = () => use(async () => {
+    if (!navigator.mediaDevices) throw new Error('Kamera ovde nije dostupna. Izaberi sliku.');
+    const video = h('video', { muted: true, playsinline: true });
+    eye.replaceChildren(video, h('button', { type: 'button', onclick: stop }, 'Zatvori kameru'));
+    eye.hidden = false;
+    tell('Približi QR kod tako da ispuni kadar.');
+    try { return await watch(video); } finally { if (video.isConnected) stop(); else tell(''); }
+  });
+  const link = h('input', { type: 'url', name: 'link', required: true, placeholder: 'https://suf.purs.gov.rs/v/?vl=…', 'aria-label': 'Link sa računa', autocomplete: 'off' });
+  return [
+    h('h1', {}, 'Da li su ti dobro naplatili?'),
+    h('p', {}, 'Skeniraj QR kod sa računa iz Maxija, IDEA-e, Rode ili Mercatora. Svaku cenu poredimo sa zvaničnim cenovnikom, proveravamo popuste i računamo koliko bi ista korpa koštala drugde.'),
+    h('div', { class: 'actions' },
+      h('button', { type: 'button', class: 'primary', onclick: camera }, 'Skeniraj kamerom'),
+      h('label', { class: 'button' }, 'Izaberi sliku', h('input', { type: 'file', accept: 'image/*', onchange: e => { const file = e.target.files[0]; e.target.value = ''; if (file) use(() => { tell('Tražim kod…'); return readCode(file); }); } })),
+      h('button', { type: 'button', onclick: () => { bill = SAMPLE; show(); } }, 'Probaj na primeru')),
+    says, eye,
+    h('form', { class: 'link', onsubmit: e => { e.preventDefault(); use(async () => link.value); } }, link, h('button', {}, 'Proveri link')),
+    h('p', { class: 'count' }, 'Račun čitamo sa stranice Poreske uprave i nigde ga ne čuvamo.'),
+  ];
+}
+
+async function pageBill() {
+  if (!bill) return pageScan();
+  const chain = shops.filter(s => s.tax === bill.tax), own = bill.shop ?? shops.indexOf(branch(bill.place, chain)), shop = shops[own];
+  const names = shop.receipt === 'names' ? await load(`names-${shop.id}.json`) : {}, when = dayOf(bill.time, home.epoch), old = when < home.first;
+  const lines = await Promise.all(bill.items.map(async item => {
+    for (const id of ids(item, shop.id, names)) {
+      const p = await product(id), info = p?.s[own];
+      if (info) return { ...item, id, p, count: item.quantity, ...compare(item.price, info, shop, when), since: old && 1 - today(info) / item.price };
+    }
+    return { ...item, state: 'missing' };
+  }));
+  const checked = lines.filter(l => l.list), more = lines.filter(l => l.state === 'more'), over = more.reduce((sum, l) => sum + l.by * l.quantity, 0), exact = checked.every(l => l.list.exact);
+  const sales = lines.filter(l => l.sale?.usual), fake = sales.filter(l => l.sale.real < .03);
+
+  const known = lines.filter(l => l.p), sum = price => known.reduce((all, l) => all + price(l) * l.quantity, 0);
+  const since = old && known.length ? 1 - sum(l => today(l.p.s[own])) / sum(l => l.price) : 0; // since a receipt older than our lists
+
+  // The same products elsewhere: on that day, or today when the receipt is older than our lists.
+  const others = mine.list.filter(s => shops[s].tax !== bill.tax), then = old ? home.today : when;
+  const same = known.map(l => {
+    const prices = new Map(others.filter(s => l.p.s[s] && !l.p.s[s].x).map(s => [s, listed(l.p.s[s], shops[s], then)?.prices[0]]).filter(([, price]) => price));
+    return { ...l, name: l.p.n, middle: prices.size ? middle(prices.values()) : 0, prices };
+  }).filter(l => l.prices.size);
+  for (const l of same) l.prices.set(own, old ? today(l.p.s[own]) : l.price);
+  const ranked = totals(same, [own, ...others]).filter(r => !r.few), mineRow = ranked.find(r => r.shop === own), best = ranked[0];
+  if (mineRow) mineRow.paid = !old;
+  const saved = best && Math.round(mineRow.found - best.found - best.guess);
+
+  const title = old && known.length ? (Math.round(since * 100) ? `Isto ovo danas košta ${whole.format(Math.abs(since * 100))}% ${since < 0 ? 'više' : 'manje'}` : 'Isto ovo danas košta jednako') : more.length && exact ? `Naplaćeno ${money(Math.round(over * 100) / 100)} din više nego u cenovniku` : more.length ? 'Neke cene su više nego u cenovnicima' : checked.length ? 'Nijedna cena nije viša nego u cenovniku' : 'Cene sa ovog računa ne možemo da proverimo';
+  return [
+    h('h1', {}, title),
+    h('div', { class: 'sub' },
+      h('span', {}, `${bill.sample ? 'Izmišljen račun, da vidiš kako radi. ' : ''}${bill.place.replace(/^\d+-/, '')}, ${day(when, true)}`),
+      chain.length > 1 && !bill.sample ? h('label', {}, 'Cenovnik: ', h('select', { onchange: e => { bill.shop = +e.target.value; show(); } }, chain.map(s => h('option', { value: shops.indexOf(s), selected: s === shop }, s.name)))) : null),
+    h('ul', { class: 'facts' },
+      old ? known.length ? h('li', {}, h('b', {}, `${money(Math.round(sum(l => l.price)))} → ${money(Math.round(sum(l => today(l.p.s[own]))))}`), `din za ${plural(known.length, 'stavku', 'stavke', 'stavki')} koje i danas postoje`) : null
+        : h('li', {}, h('b', {}, `${checked.length} od ${lines.length}`), `${checked.length === 1 ? 'stavka je proverena' : 'stavki je provereno'}${more.length ? `, ${plural(more.length, 'cena je viša', 'cene su više', 'cena je više')} nego u cenovniku` : ''}`),
+      sales.length ? h('li', {}, h('b', {}, `${sales.length - fake.length} od ${sales.length}`), 'popusta važi i prema uobičajenoj ceni') : null,
+      best && same.length > 1 ? h('li', {}, h('b', {}, saved >= 1 ? `−${money(saved)} din` : 'Najjeftinije'), saved >= 1 ? `${old ? 'koštalo bi danas' : 'koštalo bi'} isto ovo u prodavnici ${shops[best.shop].name}` : 'je baš tu gde si kupio, od tvojih prodavnica') : null),
+    old ? h('p', { class: 'why' }, `Naši cenovnici počinju ${day(home.first, true)} Zato ne možemo da proverimo da li je tada naplaćeno tačno, ni da li su popusti bili pravi.`) : null,
+    checked.length && !exact ? h('p', { class: 'why' }, `Za ${day(when)} nemamo cenovnik, pa poredimo sa najbližim proverama: ${[...new Set(checked.flatMap(l => l.list.days))].sort((a, b) => a - b).map(d => day(d)).join(' i ')} Cena je u međuvremenu mogla da se promeni.`) : null,
+    more.length ? h('p', { class: 'why' }, 'Cenovnik važi za ceo lanac, a ne za jednu radnju. Pre reklamacije uporedi cenu na polici sa onom na računu.') : null,
+    h('ul', { class: 'rows' }, [...lines].sort((a, b) => (b.state === 'more') - (a.state === 'more') || !!b.p - !!a.p).map(l => billRow(l, own))),
+    best && same.length > 1 ? [h('h2', {}, 'Ista korpa u tvojim prodavnicama'), h('p', { class: 'count' }, `${old ? 'Po današnjim cenama. ' : ''}${same.length === lines.length ? 'Poredimo sve stavke sa računa.' : `Poredimo ${same.length} od ${lines.length} stavki, jer ostalo nismo našli u drugim lancima.`}`), ranking(ranked, same, mineRow)] : null,
+    h('p', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: () => { bill = null; show(); } }, 'Proveri drugi račun')),
+  ].flat();
+}
+function billRow({ id, name, p, quantity, price, total, state, list, by, sale, since }, own) {
+  const [cls, big, small] = p && since !== false ? ['none', percent(since * 100), `danas ${money(today(p.s[own]))}`]
+    : state === 'more' ? [list.exact ? 'bad' : 'fair', `+${money(Math.round(by * 100) / 100)}`, list.exact ? 'din više nego u cenovniku' : 'din više nego na proverama']
+    : sale?.usual ? sale.real < .03 ? ['bad', percent(sale.real * 100), 'popust nije pravi'] : ['good', percent(sale.real * 100), 'stvarno jeftinije']
+    : state === 'less' ? ['good', `−${money(Math.round(by * 100) / 100)}`, 'din manje nego u cenovniku']
+    : state === 'same' ? ['none', '', 'isto kao u cenovniku'] : state === 'between' ? ['none', '', 'između dve provere'] : state === 'unknown' ? ['none', '', 'tada nije bilo u cenovniku'] : ['none', '', 'nismo prepoznali'];
+  const notes = [quantity !== 1 && `${new Intl.NumberFormat('sr-Latn-RS').format(quantity)} × ${money(price)}`, list && `u cenovniku ${list.prices.map(money).join(' ili ')}`, sale?.usual && `obično ${money(sale.usual)}`].filter(Boolean).join(' · ');
+  return h('li', {}, h(id ? 'a' : 'div', { href: id && `#/p/${id}/${own}` },
+    h('span', { class: 'what' }, p ? p.n : name, notes && h('small', {}, notes)),
+    h('span', { class: 'price' }, h('b', {}, money(total))),
+    h('span', { class: 'mark ' + cls }, big && h('b', {}, big), h('small', {}, small))));
+}
+
 /* ---------- how it is counted ---------- */
 
 function pageHow() {
@@ -257,6 +389,7 @@ function pageHow() {
     h('h2', {}, 'Šta je uobičajena cena'), h('p', {}, 'To je srednja cena koju je ista prodavnica stvarno naplaćivala na proverama u četiri meseca pre početka akcije. Ako je proizvod tada bio na akciji, računa se akcijska cena, jer se toliko plaćalo.'),
     h('h2', {}, 'Šta znače ocene'),
     h('dl', {}, [[LOWEST, 'Cena je bar 3% niža od uobičajene i niža nego na svim proverama do sada.'], [REPEATS, 'Cena je niža od uobičajene, ali je bila ovolika ili manja i ranije.'], [SAME, 'Razlika prema uobičajenoj ceni je manja od 3%, šta god pisalo da je precrtano.'], [DEARER, 'Uobičajena cena je bar 3% niža od akcijske.'], [PERMANENT, 'Sniženje traje duže od pola godine ili nema datum završetka. Zato ga ne računamo u proseke.'], [NEW, 'Imamo manje od dve provere pre početka akcije.']].flatMap(([v, t]) => [h('dt', { class: VERDICT[v].cls }, VERDICT[v].short), h('dd', {}, t)])),
+    h('h2', {}, 'Kako proveravamo račun'), h('p', {}, 'Stavke čitamo sa stranice Poreske uprave, preko QR koda. Maxi uz njih šalje barkod, a IDEA, Roda i Mercator samo naziv, pa ga tražimo u njihovom cenovniku. Ako nismo sigurni koji je proizvod, to napišemo i ne pogađamo. Naplaćenu cenu poredimo sa cenovnikom za taj dan. Ako ga nemamo, gledamo provere pre i posle. Račun ne čuvamo.'),
     h('h2', {}, 'Šta ovo ne može da vidi'),
     h('ul', {}, ['Neki lanci mesecima drže u cenovniku rasprodaju po istoj, stvarno niskoj ceni. Prema njihovoj uobičajenoj ceni ušteda je tada 0%, ali proizvod i dalje može da bude najjeftiniji u Srbiji. Zato na strani proizvoda uvek pišu i cene ostalih.', 'Do 24. decembra 2026. imamo po jednu proveru mesečno. Akcija koja je trajala između dve provere nije zabeležena.', 'Cena u jednoj radnji može da se razlikuje od cenovnika, a neke akcije važe samo uz karticu lojalnosti. To u cenovniku ne piše.', 'Isti proizvod prepoznajemo po barkodu. Ako prodavnica pod isti barkod stavi celo pakovanje, cena odskače, pa je označimo i ne računamo.', 'U osnovnoj korpi se poredi najjeftiniji proizvod te vrste u svakoj prodavnici, bez obzira na marku i kvalitet.'].map(t => h('li', {}, t))),
     h('p', {}, 'Ocena ne govori zašto je cena takva, samo kolika je bila.'))];
@@ -267,7 +400,7 @@ function pageHow() {
 let turn = 0;
 async function show() {
   const mark = ++turn, [path, query = ''] = location.hash.slice(2).split('?'), [name, ...rest] = path.split('/');
-  const pages = { '': pageHome, akcije: () => pageSales(new URLSearchParams(query)), p: () => pageProduct(rest[0], rest[1] == null ? null : +rest[1]), korpa: pageBasket, kako: pageHow };
+  const pages = { '': pageHome, akcije: () => pageSales(new URLSearchParams(query)), p: () => pageProduct(rest[0], rest[1] == null ? null : +rest[1]), korpa: pageBasket, racun: pageBill, kako: pageHow };
   try {
     const content = await (pages[name] ?? pageHome)();
     if (mark !== turn) return;
@@ -286,7 +419,7 @@ addEventListener('hashchange', async () => { const now = location.hash.split('?'
 function count() { const n = basket.items.length; $('in-basket').hidden = !n; $('in-basket').textContent = n; }
 addEventListener('basket', count);
 count();
-$('fresh').textContent = `, poslednja provera ${day(home.today, true)}`;
+$('fresh').textContent = `, poslednja provera ${day(home.today, true).slice(0, -1)}`;
 show();
 
 /* ---------- search ---------- */

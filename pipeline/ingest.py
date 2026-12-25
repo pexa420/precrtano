@@ -120,10 +120,10 @@ def main():
     today = date.today()
     if (log.DATA / today.isoformat()).exists():
         return print(f'Dan {today} je već upisan.')
-    checked, known, last = log.checks(), log.products(), defaultdict(dict)
+    checked, known, written, last = log.checks(), log.products(), log.names(), defaultdict(dict)
     for (store, product), prices in log.prices().items():
         last[store][product] = prices[-1]
-    price_rows, check_rows, new = [], [], defaultdict(list)
+    price_rows, check_rows, name_rows, new = [], [], [], defaultdict(list)
     for chain in json.loads((ROOT / 'pipeline/chains.json').read_text('utf-8')):
         path = CACHE / f"{chain['id']}.csv"
         if not path.exists():
@@ -135,6 +135,8 @@ def main():
             rows, days = changes(by_day, last[store], checked.get(store))
             price_rows += [(store, product, p.day, money(p.regular), money(p.sale), p.start or '', p.end or '') for product, p in rows]
             check_rows += [(store, d) for d in days]
+        if chain.get('receipt') == 'names':
+            name_rows += [(chain['id'], *pair) for pair in sorted({(p, n) for p, names in found.items() for n, _, _ in names} - written[chain['id']])]
         for product, names in found.items():
             if product not in known:
                 new[product] += names
@@ -146,6 +148,7 @@ def main():
         sys.exit('Nema novih cenovnika.')
     log.write(today, 'prices', price_rows)
     log.write(today, 'products', product_rows)
+    log.write(today, 'names', name_rows)
     log.write(today, 'checks', check_rows)
     print(f'{len(price_rows)} promena cena, {len(product_rows)} novih proizvoda, {len({s for s, _ in check_rows})} prodavnica')
 
