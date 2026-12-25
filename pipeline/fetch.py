@@ -23,7 +23,7 @@ def resource(chain):
 def curl(url, target):
     # curl, because it uses the certificates of the system: Python on Windows does not trust the one of lidl.rs.
     part = target.with_suffix('.part')
-    subprocess.run(['curl', '-sSfL', '--compressed', '--retry', '3', '--retry-delay', '4', '--max-time', '240', '-A', AGENT, '-o', part, url], check=True, capture_output=True, text=True)
+    subprocess.run(['curl', '-sSfL', '--compressed', '--retry', '3', '--retry-delay', '4', '--connect-timeout', '20', '--max-time', '240', '-A', AGENT, '-o', part, url], check=True, capture_output=True, text=True)
     part.replace(target)
 
 
