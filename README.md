@@ -2,6 +2,8 @@
 
 **Is the sale really a sale?** Precrtano ("crossed out") checks the sale prices of Serbian supermarkets against what the same store was actually charging in the previous months.
 
+**[Open Precrtano](https://pexa420.github.io/precrtano/)** (in Serbian)
+
 ![Home page](docs/pocetna.jpg)
 
 On 24 December 2026, sale labels in 47 stores promised **−22%** on average. Compared with the usual price, the real saving was **−15%**, and about one sale in six was not cheaper than usual at all.
@@ -83,7 +85,7 @@ A verdict says what the price was, not why.
 
 ## Na srpskom
 
-**Precrtano** proverava da li je akcija stvarno akcija. Akcijsku cenu ne poredi sa precrtanom, nego sa onom koju je ista prodavnica naplaćivala prethodnih meseci. Uz to pokazuje istoriju cene, gde je proizvod najjeftiniji i u kojoj prodavnici cela korpa košta najmanje. Kad skeniraš QR kod sa fiskalnog računa, poredi naplaćene cene sa zvaničnim cenovnikom za taj dan. Računi ostaju samo u tvom browseru.
+**Precrtano** proverava da li je akcija stvarno akcija. Akcijsku cenu ne poredi sa precrtanom, nego sa onom koju je ista prodavnica naplaćivala prethodnih meseci. Uz to pokazuje istoriju cene, gde je proizvod najjeftiniji i u kojoj prodavnici cela korpa košta najmanje. Kad skeniraš QR kod sa fiskalnog računa, poredi naplaćene cene sa zvaničnim cenovnikom za taj dan. Računi ostaju samo u tvom browseru. [Otvori sajt](https://pexa420.github.io/precrtano/).
 
 Podaci su zvanični cenovnici trgovaca sa [Portala otvorenih podataka](https://data.gov.rs/). Sajt nije povezan ni sa jednim trgovcem. Cena na polici je merodavna.
 
