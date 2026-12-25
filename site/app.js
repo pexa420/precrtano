@@ -1,7 +1,8 @@
 import { CATEGORIES, DEARER, LOWEST, NEW, PERMANENT, REPEATS, SAME, basket, home, load, mine, openSearch, paid, past, product, search, shops, today } from './data.js';
 import { bestPair, middle, totals } from './basket.js';
 import { pageBill, pageBills } from './bill.js';
-import { VERDICT, dateOf, day, explain, h, money, off, percent, plural, ranking, whole } from './ui.js';
+import { source } from './pictures.js';
+import { VERDICT, dateOf, day, explain, h, money, off, percent, picture, plural, ranking, whole } from './ui.js';
 
 const main = document.getElementById('sadrzaj'), $ = id => document.getElementById(id);
 
@@ -96,9 +97,10 @@ async function pageSales(query) {
     list.length ? box : h('p', { class: 'empty' }, 'Ovde trenutno nema takvih akcija. Promeni prodavnicu ili kategoriju.'), more,
   ];
 }
-function saleRow([s, id, name, , regular, sale, , end, verdict, usual]) {
-  const v = VERDICT[verdict];
+function saleRow(row) {
+  const [s, id, name, category, regular, sale, , end, verdict, usual] = row, v = VERDICT[verdict];
   return h('li', {}, h('a', { href: `#/p/${id}/${s}` },
+    picture(id, row.at(-1), category),
     h('span', { class: 'what' }, name, h('small', {}, shops[s].name, end == null ? '' : ` · do ${day(end)}`)),
     h('span', { class: 'price' }, h('s', {}, money(regular)), h('b', {}, money(sale))),
     h('span', { class: 'mark ' + v.cls }, usual ? h('b', {}, percent(off(sale, usual))) : null, h('small', {}, v.short))));
@@ -166,7 +168,9 @@ async function pageProduct(id, shop) {
   const add = h('button', { type: 'button', class: 'primary', onclick: () => { basket.add({ id, name: p.n }); add.textContent = 'U korpi je'; } }, basket.find({ id }) ? 'U korpi je, dodaj još jedan' : 'Dodaj u korpu');
   setTimeout(fill); // the chart needs the width of the page, which has to be there first
   return [
-    h('h1', { class: 'name' }, p.n), h('p', { class: 'sub' }, CATEGORIES[p.c], add), top,
+    h('div', { class: 'head' },
+      h('figure', {}, picture(id, p.i, p.c, 400), h('figcaption', {}, p.i ? ['Slika: ', h('a', { href: source(id, p.i), rel: 'noopener' }, 'Open Food Facts')] : h('a', { href: `https://www.google.com/search?udm=2&q=${encodeURIComponent(p.n)}`, target: '_blank', rel: 'noopener noreferrer' }, 'Potraži sliku'))),
+      h('div', {}, h('h1', { class: 'name' }, p.n), h('p', { class: 'sub' }, CATEGORIES[p.c], add))), top,
     h('h2', {}, 'Gde je najjeftinije'),
     fair.length > 1 && dear.price > cheap.price ? h('p', {}, `Od ${money(cheap.price)} do ${money(dear.price)} din, razlika ${percent(off(cheap.price, dear.price)).slice(1)}. Klikni na prodavnicu za njenu istoriju cene.`) : null, list,
   ];
@@ -183,7 +187,7 @@ async function pageBasket() {
     const p = await product(item.id);
     if (!p) return { ...item, gone: true, middle: 0, prices: new Map() };
     const prices = new Map(Object.entries(p.s).filter(([, i]) => !i.x).map(([s, i]) => [+s, today(i)]));
-    return { ...item, middle: middle(prices.values()), prices };
+    return { ...item, middle: middle(prices.values()), prices, category: p.c, picture: p.i };
   }))).filter(Boolean);
   const counted = lines.filter(l => !l.gone), result = totals(counted, mine.list), best = result[0], ranked = result.filter(r => r.few === best.few), rest = result.filter(r => !ranked.includes(r)), pair = bestPair(counted, mine.list);
   const change = (item, by) => { const own = basket.find(item); own.count += by; if (own.count < 1) basket.items.splice(basket.items.indexOf(own), 1); basket.save(); show(); };
@@ -194,7 +198,7 @@ async function pageBasket() {
     rest.length ? h('p', { class: 'count' }, `Imaju premalo iz ove korpe za poređenje: ${rest.map(r => `${shops[r.shop].name} (${counted.length - r.missing.length} od ${counted.length})`).join(', ')}.`) : null,
     saved >= 20 && h('div', { class: 'pair' }, h('b', {}, `U dve prodavnice štediš još ${money(saved)} din`), pair.shops.map(s => h('p', {}, h('b', {}, `${shops[s].name}: `), counted.filter((_, i) => pair.where[i] === s).map(l => l.name).join(', ')))),
     h('h2', {}, 'U korpi'),
-    h('ul', { class: 'items' }, lines.map(l => h('li', {},
+    h('ul', { class: 'items' }, lines.map(l => h('li', {}, picture(l.id, l.picture, l.category),
       h('span', { class: 'what' }, l.gone ? l.name : l.basic != null ? l.name : h('a', { href: `#/p/${l.id}` }, l.name),
         h('small', {}, l.gone ? 'više se ne prodaje' : best && l.what?.[best.shop] ? `${shops[best.shop].name}: ${l.what[best.shop][2]}, ${money(l.what[best.shop][0])}` : best && l.prices.get(best.shop) ? `${shops[best.shop].name}: ${money(l.prices.get(best.shop))}` : `uobičajeno ${money(l.middle)}`)),
       h('span', { class: 'amount' }, h('button', { type: 'button', 'aria-label': `Manje: ${l.name}`, onclick: () => change(l, -1) }, '−'), h('b', {}, String(l.count)), h('button', { type: 'button', 'aria-label': `Više: ${l.name}`, onclick: () => change(l, 1) }, '+'))))),
@@ -212,6 +216,7 @@ function pageHow() {
     h('h2', {}, 'Šta znače ocene'),
     h('dl', {}, [[LOWEST, 'Cena je bar 3% niža od uobičajene i niža nego na svim proverama do sada.'], [REPEATS, 'Cena je niža od uobičajene, ali je bila ovolika ili manja i ranije.'], [SAME, 'Razlika prema uobičajenoj ceni je manja od 3%, šta god pisalo da je precrtano.'], [DEARER, 'Uobičajena cena je bar 3% niža od akcijske.'], [PERMANENT, 'Sniženje traje duže od pola godine ili nema datum završetka. Zato ga ne računamo u proseke.'], [NEW, 'Imamo manje od dve provere pre početka akcije.']].flatMap(([v, t]) => [h('dt', { class: VERDICT[v].cls }, VERDICT[v].short), h('dd', {}, t)])),
     h('h2', {}, 'Kako proveravamo račun'), h('p', {}, 'Stavke čitamo sa stranice Poreske uprave, preko QR koda. Maxi uz njih šalje barkod, a ostali samo naziv, pa ga tražimo u njihovom cenovniku. Ako nismo sigurni koji je proizvod, to napišemo i ne pogađamo. Naplaćenu cenu poredimo sa cenovnikom za taj dan. Ako ga nemamo, gledamo provere pre i posle. Ako ima više mogućnosti, pitamo te i zapamtimo odgovor. Računi ostaju samo u tvom browseru.'),
+    h('h2', {}, 'Odakle su slike'), h('p', {}, 'Slikali su ih volonteri otvorenih baza ', h('a', { href: 'https://world.openfoodfacts.org/', rel: 'noopener' }, 'Open Food Facts'), ', Open Beauty Facts, Open Products Facts i Open Pet Food Facts, pod licencom ', h('a', { href: 'https://creativecommons.org/licenses/by-sa/3.0/deed.sr-latn', rel: 'noopener' }, 'CC BY-SA 3.0'), '. Učitavaju se sa njihovog servera. Ako slike nema, stoji znak kategorije. Pakovanje na slici može da bude starije.'),
     h('h2', {}, 'Šta ovo ne može da vidi'),
     h('ul', {}, ['Neki lanci mesecima drže u cenovniku rasprodaju po istoj, stvarno niskoj ceni. Prema njihovoj uobičajenoj ceni ušteda je tada 0%, ali proizvod i dalje može da bude najjeftiniji u Srbiji. Zato na strani proizvoda uvek pišu i cene ostalih.', 'Do 24. decembra 2026. imamo po jednu proveru mesečno. Akcija koja je trajala između dve provere nije zabeležena.', 'Cena u jednoj radnji može da se razlikuje od cenovnika, a neke akcije važe samo uz karticu lojalnosti. To u cenovniku ne piše.', 'Isti proizvod prepoznajemo po barkodu. Ako prodavnica pod isti barkod stavi celo pakovanje, cena odskače, pa je označimo i ne računamo.', 'U osnovnoj korpi se poredi najjeftiniji proizvod te vrste u svakoj prodavnici, bez obzira na marku i kvalitet.'].map(t => h('li', {}, t))),
     h('p', {}, 'Ocena ne govori zašto je cena takva, samo kolika je bila.'))];
@@ -256,7 +261,7 @@ function suggest() {
   if (text.length < 2) return close();
   const found = search(text);
   active = -1;
-  hits.replaceChildren(...found.map((r, i) => h('li', { role: 'option', id: `hit-${i}`, 'aria-selected': 'false' }, h('a', { href: `#/p/${r.id}`, tabindex: -1 },
+  hits.replaceChildren(...found.map((r, i) => h('li', { role: 'option', id: `hit-${i}`, 'aria-selected': 'false' }, h('a', { href: `#/p/${r.id}`, tabindex: -1 }, picture(r.id, r.picture, r.category),
     h('span', { class: 'what' }, r.name, h('small', {}, r.chains > 1 ? plural(r.chains, 'lanac', 'lanca', 'lanaca') : CATEGORIES[r.category])), h('span', { class: 'price' }, 'od ', h('b', {}, money(r.price)))))),
     ...(found.length ? [] : [h('li', { class: 'none' }, loaded < 2 ? 'Učitavam proizvode…' : 'Nema takvog proizvoda. Probaj kraće, npr. samo marku.')]));
   hits.hidden = false;

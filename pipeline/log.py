@@ -6,6 +6,7 @@ the product costs `regular`, or `sale` between `start` and `end`. An empty `regu
 import csv
 import gzip
 import io
+import re
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
@@ -69,6 +70,18 @@ def names():
     found = defaultdict(set)
     for chain, product, name in read('names'):
         found[chain].add((product, name))
+    return found
+
+
+def pictures():
+    """{product: 'f' + 'en.97'}: where its picture is. The rest of the address is always the same, see site/pictures.js."""
+    path, found = DATA / 'pictures.csv.gz', {}
+    if path.exists():
+        with gzip.open(path, 'rt', encoding='utf-8', newline='') as f:
+            for product, address in csv.reader(f):
+                site, folder, version = re.fullmatch(r'(\w+)/(.+)/front_(.+)', address).groups()
+                if folder == re.sub('^(...)(...)(...)', r'\1/\2/\3/', product.zfill(13)):
+                    found[product] = {'petfood': 'e'}.get(site, site[0]) + version
     return found
 
 

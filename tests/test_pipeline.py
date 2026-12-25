@@ -1,5 +1,7 @@
+import gzip
 import os
 import sys
+import tempfile
 import unittest
 from datetime import date, timedelta
 from http.client import HTTPConnection
@@ -13,8 +15,10 @@ sys.path[:0] = [str(Path(__file__).resolve().parent.parent), str(Path(__file__).
 from api import racun
 from basics import BASICS, cheapest, size
 from ingest import barcode, changes, day, number
+import log
 from log import Price
 from names import amount, best, key, latin, tidy
+from pictures import pictures
 from server import Handler
 from verdict import judge
 
@@ -66,6 +70,20 @@ class Verdict(unittest.TestCase):
     def test_sale_that_ran_out_is_not_a_sale(self):
         old = Price(DEC, 100, 50, D(2026, 11, 28), D(2026, 12, 5))
         self.assertEqual((old.paid(DEC), old.paid(D(2026, 12, 6))), (50, 100))
+
+
+class Pictures(unittest.TestCase):
+    def test_only_our_products_with_a_picture(self):
+        image = 'https://images.openfoodfacts.org/images/products/544/900/005/1981/front_en.97.200.jpg'
+        rows = ['code\tname\timage_small_url\n', f'05449000051981\t"Cola\t{image}\n', f'111\tOther\t{image}\n', '222\tNo picture\t\n', '222\tStrange address\thttps://primer.rs/a.jpg\n', '222\n']
+        self.assertEqual(pictures(rows, {'5449000051981', '222'}), {'5449000051981': 'food/544/900/005/1981/front_en.97'})
+
+    def test_the_short_form_is_kept_only_when_the_site_can_make_the_address_again(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(log, 'DATA', Path(folder)):
+            self.assertEqual(log.pictures(), {})
+            text = '80785385,food/000/008/078/5385/front_en.50\n3065890104440,petfood/306/589/010/4440/front_de.3\n80785385123,food/807/853/85/front_en.1\n'
+            (Path(folder) / 'pictures.csv.gz').write_bytes(gzip.compress(text.encode()))
+            self.assertEqual(log.pictures(), {'80785385': 'fen.50', '3065890104440': 'ede.3'})
 
 
 class Reading(unittest.TestCase):

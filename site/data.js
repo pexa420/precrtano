@@ -44,7 +44,7 @@ export function openSearch(ready) {
   if (parts.length) return;
   for (const name of ['search-1.txt', 'search-2.txt']) {
     parts.push(load(name).then(text => {
-      const rows = text.split('\n').map(line => { const [id, name, category, price, chains] = line.split('\t'); return { id, name, category: +category, price: +price, chains: +chains, key: ' ' + plain(name) }; });
+      const rows = text.split('\n').map(line => { const [id, name, category, price, chains, picture] = line.split('\t'); return { id, name, picture, category: +category, price: +price, chains: +chains, key: ' ' + plain(name) }; });
       index = name === 'search-1.txt' ? rows.concat(index) : index.concat(rows);
       ready();
     }).catch(() => { parts.length = 0; }));

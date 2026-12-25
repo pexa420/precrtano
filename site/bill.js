@@ -3,7 +3,7 @@ import { LOWEST, REPEATS, bills, chosen, home, load, mine, product, shops, today
 import { middle, totals } from './basket.js';
 import { branch, byCode, byName, compare, dayOf, key, likely, listed } from './receipt.js';
 import { readCode, watch } from './scan.js';
-import { VERDICT, dateOf, day, h, money, off, percent, plural, ranking, redraw, whole } from './ui.js';
+import { VERDICT, dateOf, day, h, money, off, percent, picture, plural, ranking, redraw, whole } from './ui.js';
 
 // Made up, so that the page can be tried without a receipt. The prices are Maxi's of that day, except one that is raised on purpose.
 const SAMPLE = {
@@ -113,6 +113,7 @@ async function together() {
       over >= .01 ? h('li', {}, h('b', {}, `+${money(cents(over))} din`), 'naplaćeno više nego u cenovnicima') : null),
     sales.length ? h('p', {}, h('b', {}, 'Kupuješ ovo, a sada je na pravoj akciji:')) : null,
     sales.length ? h('ul', { class: 'rows' }, sales.slice(0, 12).map(l => h('li', {}, h('a', { href: `#/p/${l.id}/${l.where}` },
+      picture(l.id, l.p.i, l.p.c),
       h('span', { class: 'what' }, l.p.n, h('small', {}, `${shops[l.where].name} · platio si ${money(l.paid)}, ${shops[l.own].name} ${day(l.when, dateOf(l.when).getFullYear() !== dateOf(home.today).getFullYear())}`)),
       h('span', { class: 'price' }, h('b', {}, money(l.price))),
       h('span', { class: 'mark good' }, h('b', {}, percent(off(l.price, l.paid))), h('small', {}, 'nego kad si kupio')))))) : null,
@@ -180,6 +181,7 @@ function row(line, own) {
   const { id, name, p, quantity, price, total, list, sale, ask, told, guessed } = line, [color, big, small] = verdict(line);
   const notes = [quantity !== 1 && `${amount.format(quantity)} × ${money(price)}`, list && `u cenovniku ${list.prices.map(money).join(' ili ')}`, sale?.usual && `obično ${money(sale.usual)}`].filter(Boolean).join(' · ');
   const parts = [
+    picture(id, p?.i, p?.c),
     h('span', { class: 'what' }, p ? p.n : name, notes && h('small', {}, notes)),
     h('span', { class: 'price' }, h('b', {}, money(total))),
     h('span', { class: 'mark ' + color }, big && h('b', {}, big), h('small', {}, small))];
@@ -190,7 +192,7 @@ function row(line, own) {
     const open = h('button', { type: 'button', onclick: async () => {
       open.disabled = true;
       const found = (await Promise.all(ask.map(async i => [i, await product(i)]))).filter(([, q]) => q?.s[own]);
-      box.replaceChildren(...found.map(([i, q]) => h('button', { type: 'button', onclick: () => { chosen.set(told, i); redraw(); } }, q.n)), h('span', {}, found.length ? 'Ako nije nijedan od ovih, ostavi ovako.' : 'Nismo našli ništa slično.'));
+      box.replaceChildren(...found.map(([i, q]) => h('button', { type: 'button', onclick: () => { chosen.set(told, i); redraw(); } }, picture(i, q.i, q.c), q.n)), h('span', {}, found.length ? 'Ako nije nijedan od ovih, ostavi ovako.' : 'Nismo našli ništa slično.'));
     } }, 'Koji je ovo proizvod?'), box = h('div', { class: 'ask' }, open);
     el.append(box);
   }

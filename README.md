@@ -21,7 +21,7 @@ On 24 December 2026, sale labels in 47 stores promised **−22%** on average. Co
 
 It can be installed on a phone, and opens without internet with what was seen the last time.
 
-No account and no tracking. The basket, the chosen stores and the receipts stay in your browser. The server only passes a receipt on and does not save it.
+No account and no tracking. The basket, the chosen stores and the receipts stay in your browser. The server only passes a receipt on and does not save it. Pictures of products load from the servers of Open Food Facts.
 
 ## How it works
 
@@ -43,6 +43,7 @@ Decisions worth explaining:
 - **One observation per week.** The lists come with one snapshot per month before the project started and one per day after it. Without this, a week of daily checks would outweigh three months of history.
 - **Static shards instead of a server.** A product lives in one of 1024 JSON files, picked by a hash of its barcode that Python and JavaScript compute the same way. Opening a product downloads about 7 KB.
 - **Matching a receipt.** Maxi prints barcodes into the receipt data. Others do not, but the name on the receipt is often the beginning of the name in their price list, so a name counts only when exactly one product starts with it. No fuzzy matching: a wrong product would mean a false accusation. When a till shortens a name too much, the visitor picks the product from a few suggestions, without seeing their prices, and the choice is remembered ([`receipt.js`](site/receipt.js)).
+- **Pictures that may be used.** They come from [Open Food Facts](https://world.openfoodfacts.org/) and its sister sites, matched by barcode ([`pictures.py`](pipeline/pictures.py), run by hand once in a while). Only the short part of the address that cannot be computed from the barcode is kept, and the browser loads a picture when it comes into view. The rest get the icon of their category.
 - **A small server only for receipts.** The tax office has a [documented way](https://tap.suf.purs.gov.rs/help/view/1307279411/Скенирање-рачуна-са-JSON-одговором/sr-Cyrl-RS) to get a receipt as JSON, but it does not work from the browser of another site. [`api/racun.py`](api/racun.py) accepts only links to a receipt, and leaves out the cashier and the buyer. Everything else on the site is static.
 - **Uncertainty is shown.** When there is no price list for the day of the receipt, the checks before and after it are used and the page says so.
 - **Bad data is expected.** Stores publish internal codes as barcodes, one barcode for a piece and for the whole box, and sometimes half a list. Check digits, medians across stores and a size check catch these ([`ingest.py`](pipeline/ingest.py), [`build.py`](pipeline/build.py)).
@@ -91,4 +92,4 @@ Podaci su zvanični cenovnici trgovaca sa [Portala otvorenih podataka](https://d
 
 ## License
 
-Code: [MIT](LICENSE). Font: [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License. QR reader: zxing-wasm, [MIT](site/zxing/LICENSE), built from zxing-cpp, [Apache 2.0](site/zxing/LICENSE-zxing-cpp). Price data: retailers' price lists from [data.gov.rs](https://data.gov.rs/), under the licence stated there.
+Code: [MIT](LICENSE). Font: [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License. QR reader: zxing-wasm, [MIT](site/zxing/LICENSE), built from zxing-cpp, [Apache 2.0](site/zxing/LICENSE-zxing-cpp). Pictures: volunteers of Open Food Facts, Open Beauty Facts, Open Products Facts and Open Pet Food Facts, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Price data: retailers' price lists from [data.gov.rs](https://data.gov.rs/), under the licence stated there.

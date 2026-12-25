@@ -61,7 +61,7 @@ def percent(now, before):
 
 
 def main():
-    products, history, checks, today = log.products(), log.prices(), log.checks(), date.today()
+    products, history, checks, pictures, today = log.products(), log.prices(), log.checks(), log.pictures(), date.today()
     shops = stores(checks)
     index = {s['key']: i for i, s in enumerate(shops)}
     by_product = defaultdict(dict)
@@ -77,6 +77,8 @@ def main():
         entry = {'n': name, 'c': category, 's': {}}
         if amount:
             entry['a'] = [amount, unit]
+        if product in pictures:
+            entry['i'] = pictures[product]
         for s, prices in sorted(sold.items()):
             info = {'h': [[offset(p.day), p.regular, p.sale, offset(p.start), offset(p.end)] if p.sale else [offset(p.day), p.regular] for p in prices]}
             if s in odd:
@@ -88,7 +90,7 @@ def main():
                 if s not in odd:
                     elsewhere = [p for o, p in paid.items() if o not in odd and shops[o]['chain'] != shops[s]['chain']]
                     sales[s].append([product, name, category, now.regular, now.sale, offset(now.start), offset(now.end), VERDICTS.index(verdict), usual, seen, on,
-                                     len(sold), min(elsewhere, default=0), round(median(elsewhere), 2) if elsewhere else 0])
+                                     len(sold), min(elsewhere, default=0), round(median(elsewhere), 2) if elsewhere else 0, pictures.get(product, '')])
             entry['s'][s] = info
         shards[shard(product)][product] = entry
         fair = [p for s, p in paid.items() if s not in odd]
@@ -104,7 +106,7 @@ def main():
     for number, entries in shards.items():
         save(f'p/{number}.json', entries)
     search.sort(key=lambda r: (-r[0], -r[1], r[3]))
-    lines = [f'{product}\t{name}\t{category}\t{price:g}\t{chains}' for chains, _, product, name, category, price in search]
+    lines = [f'{product}\t{name}\t{category}\t{price:g}\t{chains}\t{pictures.get(product, "")}' for chains, _, product, name, category, price in search]
     for chain, pairs in log.names().items():
         same = defaultdict(list)
         for product, name in sorted(pairs):

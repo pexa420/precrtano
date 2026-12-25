@@ -1,5 +1,6 @@
 // What the pages share: making elements, writing numbers and days, and the names of the verdicts.
 import { DEARER, LOWEST, PERMANENT, REPEATS, SAME, home, shops } from './data.js';
+import { ICONS, address } from './pictures.js';
 
 export function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag);
@@ -9,6 +10,15 @@ export function h(tag, props = {}, ...kids) {
   }
   el.append(...kids.flat().filter(k => k != null && k !== false));
   return el;
+}
+/** A tile with the icon of the category, and the product's picture once it is loaded. */
+export function picture(id, code, category, size = 200) {
+  const tile = h('span', { class: 'pic', 'aria-hidden': 'true' }, ICONS[category] || '🛒');
+  if (code) {
+    const img = h('img', { src: address(id, code, size), alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer', onload: () => { tile.replaceChildren(img); tile.classList.add('seen'); }, onerror: () => img.remove() });
+    tile.append(img);
+  }
+  return tile;
 }
 export const cents = new Intl.NumberFormat('sr-Latn-RS', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), whole = new Intl.NumberFormat('sr-Latn-RS', { maximumFractionDigits: 0 });
 export const money = v => (Number.isInteger(v) ? whole : cents).format(v);
