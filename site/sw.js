@@ -5,7 +5,8 @@ addEventListener('install', () => skipWaiting());
 addEventListener('activate', e => e.waitUntil(clients.claim()));
 addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(answer => {
+  // no-cache: asks the server whether a file has changed, so that an old file is never mixed with new ones after an update.
+  e.respondWith(fetch(e.request.url, { cache: 'no-cache' }).then(answer => {
     if (answer.ok) { const copy = answer.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {})); }
     return answer;
   }).catch(async problem => {
