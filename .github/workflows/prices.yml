@@ -40,6 +40,11 @@ jobs:
           git diff --cached --quiet || git commit -m "Prices for $(date +%F)"
           git push
       - run: python pipeline/build.py
+      - name: Where receipts are read
+        if: vars.READER != ''
+        env:
+          READER: ${{ vars.READER }} # for example https://name.vercel.app/api/racun
+        run: python -c "import os, pathlib; p = pathlib.Path('site/index.html'); p.write_text(p.read_text('utf-8').replace('content=\"api/racun\"', 'content=\"' + os.environ['READER'] + '\"'), 'utf-8')"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
