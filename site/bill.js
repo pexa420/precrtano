@@ -76,7 +76,7 @@ export async function pageBills() {
     try { return await watch(video); } finally { if (video.isConnected) stop(); else tell(''); }
   });
   const link = h('input', { type: 'url', required: true, placeholder: 'https://suf.purs.gov.rs/v/?vl=…', 'aria-label': 'Link sa računa', autocomplete: 'off' });
-  const read = [...new Set(shops.filter(s => s.tax && (s.name === s.chain || !s.name.includes(s.chain))).map(s => s.name))];
+  const read = [...new Set(shops.filter(s => s.tax).map(s => s.name.includes(s.chain) ? s.chain : s.name))];
   return [
     h('h1', {}, 'Da li su ti dobro naplatili?'),
     h('p', {}, 'Skeniraj QR kod sa računa. Svaku cenu poredimo sa zvaničnim cenovnikom, proveravamo popuste i računamo koliko bi ista korpa koštala drugde.'),
