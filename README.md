@@ -10,7 +10,7 @@ On 24 December 2026, sale labels in 47 stores promised **−22%** on average. Co
 
 ![A made-up receipt: one price is higher than in the price list](docs/racun.jpg)
 
-- **Checks your receipt.** Scan the QR code of a receipt from one of 11 chains (Maxi, IDEA, Roda, Mercator, Lidl, Univerexport, Super Vero, PerSu, Metro, dm and three smaller ones). Every item is compared with the chain's official price list for that day, so you see if the till charged more, which discounts were real, and what the same basket would have cost elsewhere.
+- **Checks your receipt.** Scan the QR code of a receipt from one of 12 chains (Maxi, IDEA, Roda, Mercator, Lidl, Univerexport, Super Vero, PerSu, Gomex, Metro, dm and three smaller ones). Every item is compared with the chain's official price list for that day, so you see if the till charged more, which discounts were real, and what the same basket would have cost elsewhere.
 - **Remembers your receipts**, only in your browser: how much you spent, how the prices of what you buy have changed, and which of those products are on a real sale now.
 - **Checks every sale.** The verdict compares the sale price with the median price the store charged before the sale, not with the crossed-out one.
 - **Shows the price through time** for 116,000 products, in all stores that sell them.

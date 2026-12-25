@@ -7,7 +7,7 @@
   {"id": "aman", "name": "Aman", "dataset": "68f5fbaf18e768ba3e8ccc41"},
   {"id": "vero", "name": "Super Vero", "tax": "100065309", "receipt": "names", "dataset": "68f0d59ff413b4011f0f9e12"},
   {"id": "persu", "name": "PerSu", "tax": "101377960", "receipt": "names", "dataset": "68f0bd4bc3bf9b275a23b63d"},
-  {"id": "gomex", "name": "Gomex", "dataset": "68f76ce9f9a700f329626af1"},
+  {"id": "gomex", "name": "Gomex", "tax": "101161267", "receipt": "names", "dataset": "68f76ce9f9a700f329626af1"},
   {"id": "metro", "name": "Metro", "tax": "102864104", "receipt": "names", "dataset": "6a96d3a0338fe94f9cc9a03f"},
   {"id": "dm", "name": "dm", "tax": "100049486", "receipt": "names", "dataset": "6a9582c4651dee3015336a5c", "kind": "drogerija"},
   {"id": "europrom", "name": "Europrom", "dataset": "68f0ba5a5bd9994ca7303f3a"},
